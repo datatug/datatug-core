@@ -5,16 +5,16 @@ go 1.27.0
 toolchain go1.27.4
 
 require (
-	github.com/dal-go/dalgo v0.102.6
+	github.com/dal-go/dalgo v0.104.0
 	github.com/dal-go/record v0.1.5
 	github.com/gofrs/flock v0.13.2
 	github.com/ingitdb/ingitdb-go/ingitdb v0.11.3
 	github.com/mitchellh/go-homedir v1.1.0
 	github.com/qri-io/jsonschema v0.2.1
 	github.com/stretchr/testify v1.12.1
-	github.com/strongo/aichat v0.15.6
+	github.com/strongo/aichat v0.15.7
 	github.com/strongo/slice v0.3.15
-	github.com/strongo/validation v0.0.18
+	github.com/strongo/validation v0.0.19
 	go.uber.org/mock v0.6.0
 	golang.org/x/sys v0.50.0
 	gopkg.in/yaml.v3 v3.0.1
