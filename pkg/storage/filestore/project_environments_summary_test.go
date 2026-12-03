@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/datatug/datatug-core/pkg/datatug"
@@ -230,17 +231,37 @@ func TestSaveProjectSummarizesEnvironmentsFolder(t *testing.T) {
 	}
 }
 
+// invalidEnvironmentIDInFolder makes the environments folder list one
+// environment whose directory name is not Unicode. POSIX filesystems can
+// expose such names but macOS and Windows refuse them, so the directory and
+// read boundaries are adapted (as TestEnvironmentListRejectsNonUnicodeDirectoryID does).
+func invalidEnvironmentIDInFolder(t *testing.T) {
+	originalReadDir, originalRead := environmentReadDir, environmentReadJSONFile
+	t.Cleanup(func() { environmentReadDir = originalReadDir; environmentReadJSONFile = originalRead })
+	environmentReadDir = func(string) ([]os.DirEntry, error) { return []os.DirEntry{environmentInvalidDirEntry{}}, nil }
+	environmentReadJSONFile = func(p string, required bool, value interface{}) error {
+		if strings.HasSuffix(p, ".env.json") {
+			return json.Unmarshal([]byte(`{}`), value)
+		}
+		return originalRead(p, required, value)
+	}
+}
+
 func TestSaveProjectFileRefusesInvalidEnvironmentIDs(t *testing.T) {
-	root := summaryProject(t, summaryProjectFile, "a\xff")
+	root := summaryProject(t, summaryProjectFile)
+	invalidEnvironmentIDInFolder(t)
 	err := newFsProjectStore("p1", root).saveProjectFile(plainWriteProject())
 	if err == nil {
 		t.Fatal("expected an error")
 	}
-	// The project file is written after the summary is built: an invalid one
-	// still fails.
+}
+
+// The project file is written after the summary is built: an invalid one
+// still fails.
+func TestSaveProjectFileRefusesAnInvalidProjectFile(t *testing.T) {
 	project := plainWriteProject()
 	project.Created = nil
-	if err = newFsProjectStore("p1", summaryProject(t, "")).saveProjectFile(project); err == nil {
+	if err := newFsProjectStore("p1", summaryProject(t, "")).saveProjectFile(project); err == nil {
 		t.Fatal("expected an error")
 	}
 }
@@ -336,8 +357,8 @@ func TestEnvironmentCommitSummaryFailures(t *testing.T) {
 		"environments folder unreadable": {projectFile: summaryProjectFile, setup: func(t *testing.T, _ string) { failReadDir(t) }, changes: envChange},
 		"environment body is not JSON":   {projectFile: summaryProjectFile, changes: map[string][]byte{"environments/dev/dev.env.json": []byte(`{`)}},
 		"project file is not JSON":       {projectFile: `{`, changes: envChange},
-		"invalid environment ID in folder": {projectFile: summaryProjectFile, setup: func(t *testing.T, root string) {
-			writeSummaryEnv(t, root, "a\xff", `{}`)
+		"invalid environment ID in folder": {projectFile: summaryProjectFile, setup: func(t *testing.T, _ string) {
+			invalidEnvironmentIDInFolder(t)
 		}, changes: envChange},
 		"stored project file is not JSON": {projectFile: summaryProjectFile, changes: map[string][]byte{"datatug-project.json": []byte(`{`)}},
 	}
@@ -363,5 +384,21 @@ func TestEnvironmentCommitRefusesSummaryFailure(t *testing.T) {
 	}
 	if _, statErr := os.Lstat(filepath.Join(root, "environments", "dev")); !os.IsNotExist(statErr) {
 		t.Fatalf("environment written despite the failure: %v", statErr)
+	}
+}
+
+// An environment write made while the caller already holds the environment
+// lock (as SaveProject does) joins it rather than waiting for itself.
+func TestEnvironmentStoreWriteJoinsAHeldLock(t *testing.T) {
+	root := summaryProject(t, summaryProjectFile)
+	store := newFsEnvironmentsStore(root)
+	err := withEnvironmentStoreLock(context.Background(), root, func(ctx context.Context) error {
+		return store.SaveEnvironment(ctx, plainWriteItem(new(datatug.Environment), "dev"))
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := summaryOf(t, root); got != `[{"id":"dev"}]` {
+		t.Fatalf("summary %s", got)
 	}
 }

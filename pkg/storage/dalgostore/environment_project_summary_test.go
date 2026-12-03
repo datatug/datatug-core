@@ -178,3 +178,35 @@ func TestEnvironmentProjectSummaryFailures(t *testing.T) {
 		t.Fatalf("project save of an invalid project scope: %v", err)
 	}
 }
+
+// Rebuilding the summary rewrites the project record; members the store does
+// not model must survive it, as they survive SaveProject.
+func TestEnvironmentSummaryKeepsUnknownProjectRecordMembers(t *testing.T) {
+	ctx := context.Background()
+	db := dalgo2memory.New(dalgo2memory.FirestoreProfile())
+	s := NewProjectStore(db, "p")
+	if err := s.SaveProject(ctx, summaryTestProject(s)); err != nil {
+		t.Fatal(err)
+	}
+	err := db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		var fields map[string]json.RawMessage
+		if err := tx.Get(ctx, record.NewRecordWithData(projectKey("p"), &fields)); err != nil {
+			return err
+		}
+		fields["future"] = json.RawMessage(`{"large":9007199254740993}`)
+		return tx.Set(ctx, record.NewRecordWithData(projectKey("p"), &fields))
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SaveEnvironment(ctx, summaryTestEnv("dev", "")); err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err = db.Get(ctx, record.NewRecordWithData(projectKey("p"), &fields)); err != nil {
+		t.Fatal(err)
+	}
+	if string(fields["future"]) != `{"large":9007199254740993}` || string(fields["environments"]) != `[{"id":"dev"}]` {
+		t.Fatalf("record after an environment save: %s", fields)
+	}
+}

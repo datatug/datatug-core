@@ -68,7 +68,7 @@ func (s *ProjectStore) SaveEnvironment(ctx context.Context, v *datatug.Environme
 		return ErrAssetInvalid
 	}
 	return s.withEnvironmentsSummary(ctx, func(before datatug.Environments) datatug.Environments {
-		after := make(datatug.Environments, 0, len(before)+1)
+		after := make(datatug.Environments, 0, len(before))
 		for _, env := range before {
 			if env.ID != v.ID {
 				after = append(after, env)

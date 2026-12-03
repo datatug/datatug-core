@@ -136,14 +136,14 @@ func (f *EnvironmentFiles) withEnvironmentsSummary(changes map[string][]byte, ex
 	if err != nil || !changed {
 		return changes, expected, err
 	}
-	withSummary := make(map[string][]byte, len(changes)+1)
+	withSummary := make(map[string][]byte, len(changes))
 	for rel, body := range changes {
 		withSummary[rel] = body
 	}
 	withSummary[projectFile] = synced
 	if expected != nil {
 		if _, fenced := expected[projectFile]; !fenced {
-			fencedExpected := make(map[string]string, len(expected)+1)
+			fencedExpected := make(map[string]string, len(expected))
 			for rel, hash := range expected {
 				fencedExpected[rel] = hash
 			}
