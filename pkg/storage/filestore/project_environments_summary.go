@@ -16,37 +16,53 @@ import (
 )
 
 // syncProjectFileEnvironments rebuilds the project file's "environments"
-// summary from the environments folder, changing only that member. A project
-// without a project file is left alone: the next store of the project file
-// writes the summary. The caller holds the environment store lock.
-func syncProjectFileEnvironments(projectDir string) error {
+// summary from the environments folder, changing only the bytes of that
+// member (see datatug.SyncProjectFileJSONEnvironments), and writes the file
+// only when the summary changes. A project without a project file is left
+// alone: the next store of the project file writes the summary. The caller
+// holds the environment store lock.
+func syncProjectFileEnvironments(projectDir string) (changed bool, err error) {
 	name := path.Join(projectDir, storage.ProjectSummaryFileName)
 	st, err := os.Lstat(name)
 	if os.IsNotExist(err) {
-		return nil
+		return false, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	if !st.Mode().IsRegular() {
-		return fmt.Errorf("%w: project metadata is not a regular file", ErrEnvironmentRecoveryRequired)
+		return false, fmt.Errorf("%w: project metadata is not a regular file", ErrEnvironmentRecoveryRequired)
 	}
 	body, err := os.ReadFile(name)
 	if err != nil {
-		return err
+		return false, err
 	}
 	environments, err := newFsEnvironmentsStore(projectDir).listEnvironmentsFolder()
 	if err != nil {
-		return err
+		return false, err
 	}
 	synced, changed, err := datatug.SyncProjectFileJSONEnvironments(body, environments)
 	if err != nil || !changed {
-		return err
+		return false, err
 	}
-	return plainfs.WriteFile(projectDir, name, func(w io.Writer) error {
+	return true, plainfs.WriteFile(projectDir, name, func(w io.Writer) error {
 		_, err := w.Write(synced)
 		return err
 	})
+}
+
+// RepairProjectEnvironmentsSummary rebuilds the "environments" summary of
+// the project file at projectDir from its environments folder, the repair of
+// a summary CheckProjectEnvironmentsSummary reports as drifted. It changes
+// only the bytes of that member, keeping the file's layout, and writes
+// nothing when the summary is in sync; changed says whether it wrote. A
+// project without a project file is left alone.
+func RepairProjectEnvironmentsSummary(ctx context.Context, projectDir string) (changed bool, err error) {
+	err = withEnvironmentStoreLock(ctx, projectDir, func(context.Context) error {
+		changed, err = syncProjectFileEnvironments(projectDir)
+		return err
+	})
+	return changed, err
 }
 
 // CheckProjectEnvironmentsSummary reports, with an error wrapping

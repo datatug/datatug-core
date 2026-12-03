@@ -1,11 +1,12 @@
 package datatug
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/datatug/datatug-core/internal/jsonlayout"
 )
 
 // ErrEnvironmentsSummaryDrift reports a project file whose "environments"
@@ -100,8 +101,10 @@ func environmentsSummaryText(summary []*ProjEnvBrief) string {
 }
 
 // SyncProjectFileJSONEnvironments rebuilds the "environments" summary of the
-// project file body from environments. Only that member changes: every other
-// member keeps its position and its value, and a project file with no
+// project file body from environments, changing only the bytes of that
+// member: every other member keeps its position, its value and its
+// formatting, and the summary is written in the file's own layout (its
+// indentation, or one line for a compact file). A project file with no
 // environments loses the member. It returns body unchanged, and false, when
 // the summary is already in sync.
 func SyncProjectFileJSONEnvironments(body []byte, environments Environments) (synced []byte, changed bool, err error) {
@@ -112,61 +115,40 @@ func SyncProjectFileJSONEnvironments(body []byte, environments Environments) (sy
 	if changed, err = file.SyncEnvironmentsSummary(environments); err != nil || !changed {
 		return body, false, err
 	}
-	members := projectFileMembers(body)
+	object, ok := jsonlayout.Scan(body)
+	if !ok { // a null project file
+		// Briefs hold only strings.
+		synced, _ = json.MarshalIndent(map[string]any{"environments": file.Environments}, "", jsonlayout.DefaultIndent)
+		return append(synced, '\n'), true, nil
+	}
 	// Briefs hold only strings.
 	summary, _ := json.Marshal(file.Environments)
-	var out bytes.Buffer
-	out.WriteString("{")
-	written := false
-	write := func(key, value []byte) {
-		if written {
-			out.WriteString(",")
-		}
-		written = true
-		out.WriteString("\n\t")
-		out.Write(key)
-		out.WriteString(": ")
-		_ = json.Indent(&out, value, "\t", "\t") // value is valid JSON
-	}
-	placed := false
-	for _, m := range members {
-		if strings.EqualFold(m.name, "environments") {
-			if !placed && file.Environments != nil {
-				write(m.key, summary)
+	synced = body
+	for replaced := false; ; object, _ = jsonlayout.Scan(synced) {
+		var summaries []int // indexes of the summary members
+		for i, m := range object.Members {
+			if strings.EqualFold(m.Name, "environments") {
+				summaries = append(summaries, i)
 			}
-			placed = true
-			continue
 		}
-		write(m.key, m.value)
+		switch {
+		case file.Environments == nil && len(summaries) > 0:
+			// A project with no environments has no summary member.
+			synced = object.Remove(synced, summaries[0])
+		case file.Environments == nil:
+			return synced, true, nil
+		case len(summaries) == 0:
+			return object.Append(synced, "environments", summary), true, nil
+		case !replaced:
+			// The first summary member is rewritten where it stands.
+			m := object.Members[summaries[0]]
+			synced = jsonlayout.Splice(synced, m.ValueStart, m.ValueEnd, object.Layout.Encode(summary))
+			replaced = true
+		case len(summaries) > 1:
+			// Any other one (a duplicate in another letter case) is removed.
+			synced = object.Remove(synced, summaries[1])
+		default:
+			return synced, true, nil
+		}
 	}
-	if !placed && file.Environments != nil {
-		write([]byte(`"environments"`), summary)
-	}
-	if written {
-		out.WriteString("\n")
-	}
-	out.WriteString("}\n")
-	return out.Bytes(), true, nil
-}
-
-type projectFileMember struct {
-	name  string
-	key   []byte
-	value json.RawMessage
-}
-
-// projectFileMembers lists the top-level members of body in order. body has
-// already decoded as a project file: a JSON object, or null (no members).
-func projectFileMembers(body []byte) (members []projectFileMember) {
-	dec := json.NewDecoder(bytes.NewReader(body))
-	_, _ = dec.Token() // '{' or null
-	for dec.More() {
-		token, _ := dec.Token() // a member name of an object that decoded above
-		name, _ := token.(string)
-		var value json.RawMessage
-		_ = dec.Decode(&value) // a member value of an object that decoded above
-		key, _ := json.Marshal(name)
-		members = append(members, projectFileMember{name: name, key: key, value: value})
-	}
-	return members
 }

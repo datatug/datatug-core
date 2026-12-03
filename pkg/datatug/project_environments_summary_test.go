@@ -83,36 +83,41 @@ func TestProjectFileSyncAndCheckEnvironmentsSummary(t *testing.T) {
 
 func TestSyncProjectFileJSONEnvironments(t *testing.T) {
 	envs := Environments{summaryEnv("prod", ""), summaryEnv("dev", "Development")}
-	t.Run("appends after the other members, kept in place", func(t *testing.T) {
-		body := []byte(`{"title":"T","id":"p","future":{"large":9007199254740993},"environmentOrder":["prod"]}`)
-		got, changed, err := SyncProjectFileJSONEnvironments(body, envs)
-		if err != nil || !changed {
-			t.Fatalf("%v, %v", changed, err)
-		}
-		want := "{\n\t\"title\": \"T\",\n\t\"id\": \"p\",\n\t\"future\": {\n\t\t\"large\": 9007199254740993\n\t},\n\t\"environmentOrder\": [\n\t\t\"prod\"\n\t],\n\t\"environments\": [\n\t\t{\n\t\t\t\"id\": \"prod\"\n\t\t},\n\t\t{\n\t\t\t\"id\": \"dev\",\n\t\t\t\"title\": \"Development\"\n\t\t}\n\t]\n}\n"
-		if string(got) != want {
-			t.Fatalf("got\n%s\nwant\n%s", got, want)
+	sync := func(t *testing.T, body string, envs Environments, want string) {
+		t.Helper()
+		got, changed, err := SyncProjectFileJSONEnvironments([]byte(body), envs)
+		if err != nil || !changed || string(got) != want {
+			t.Fatalf("changed %v, err %v, got\n%s\nwant\n%s", changed, err, got, want)
 		}
 		again, changed, err := SyncProjectFileJSONEnvironments(got, envs)
 		if err != nil || changed || string(again) != string(got) {
 			t.Fatalf("resync changed the file: %v, %v", changed, err)
 		}
+	}
+	t.Run("a compact file stays compact; the summary is appended", func(t *testing.T) {
+		sync(t, `{"title":"T","id":"p","future":{"large":9007199254740993,"s":"} ] , \" {"},"ok":true,"n":1,"environmentOrder":["prod"]}`, envs,
+			`{"title":"T","id":"p","future":{"large":9007199254740993,"s":"} ] , \" {"},"ok":true,"n":1,"environmentOrder":["prod"],"environments":[{"id":"prod"},{"id":"dev","title":"Development"}]}`)
+	})
+	t.Run("an indented file keeps its indentation and every other byte", func(t *testing.T) {
+		body := "{\n  \"id\": \"p\",\n  \"environments\": [\n    {\n      \"id\": \"dev\"\n    }\n  ],\n  \"boards\": [\n    {\n      \"id\": \"b\",\n      \"title\": \"\\u00b7\"\n    }\n  ],\n  \"n\": 1.50\n}\n"
+		want := "{\n  \"id\": \"p\",\n  \"environments\": [\n    {\n      \"id\": \"dev\",\n      \"title\": \"Development\"\n    },\n    {\n      \"id\": \"prod\"\n    }\n  ],\n  \"boards\": [\n    {\n      \"id\": \"b\",\n      \"title\": \"\\u00b7\"\n    }\n  ],\n  \"n\": 1.50\n}\n"
+		sync(t, body, Environments{summaryEnv("dev", "Development"), summaryEnv("prod", "")}, want)
+	})
+	t.Run("an indented file gets the summary as its last member", func(t *testing.T) {
+		sync(t, "{\n\t\"id\": \"p\"\n}", Environments{summaryEnv("dev", "")},
+			"{\n\t\"id\": \"p\",\n\t\"environments\": [\n\t\t{\n\t\t\t\"id\": \"dev\"\n\t\t}\n\t]\n}")
+	})
+	t.Run("an empty object", func(t *testing.T) {
+		sync(t, "{ }\n", Environments{summaryEnv("dev", "")}, "{\n\t\"environments\": [\n\t\t{\n\t\t\t\"id\": \"dev\"\n\t\t}\n\t]\n}\n")
 	})
 	t.Run("replaces a stale summary where it stands and drops duplicates", func(t *testing.T) {
-		body := []byte(`{"Environments":[{"id":"gone","folder":"x"}],"id":"p","environments":[]}`)
-		got, changed, err := SyncProjectFileJSONEnvironments(body, Environments{summaryEnv("dev", "")})
-		if err != nil || !changed {
-			t.Fatalf("%v, %v", changed, err)
-		}
-		if want := "{\n\t\"Environments\": [\n\t\t{\n\t\t\t\"id\": \"dev\"\n\t\t}\n\t],\n\t\"id\": \"p\"\n}\n"; string(got) != want {
-			t.Fatalf("got %q", got)
-		}
+		sync(t, `{"Environments":[{"id":"gone","folder":"x"}],"id":"p","environments":[]}`, Environments{summaryEnv("dev", "")},
+			`{"Environments":[{"id":"dev"}],"id":"p"}`)
 	})
 	t.Run("removes the summary of a project with no environments", func(t *testing.T) {
-		got, changed, err := SyncProjectFileJSONEnvironments([]byte(`{"environments":[{"id":"gone"}]}`), nil)
-		if err != nil || !changed || string(got) != "{}\n" {
-			t.Fatalf("%q, %v, %v", got, changed, err)
-		}
+		sync(t, `{"environments":[{"id":"gone"}]}`, nil, `{}`)
+		sync(t, "{\n  \"environments\": [{\"id\": \"x\"}],\n  \"id\": \"p\"\n}\n", nil, "{\n  \"id\": \"p\"\n}\n")
+		sync(t, "{\"id\": \"p\", \"environments\": [{\"id\": \"x\"}], \"title\": \"T\"}", nil, "{\"id\": \"p\", \"title\": \"T\"}")
 	})
 	t.Run("a null project file", func(t *testing.T) {
 		got, changed, err := SyncProjectFileJSONEnvironments([]byte(`null`), Environments{summaryEnv("dev", "")})

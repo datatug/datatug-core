@@ -1,14 +1,18 @@
 package filestore
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path"
 	"strings"
 
+	"github.com/datatug/datatug-core/internal/jsonlayout"
+	"github.com/datatug/datatug-core/internal/plainfs"
 	"github.com/datatug/datatug-core/pkg/datatug"
 	"github.com/datatug/datatug-core/pkg/parallel"
 	"github.com/datatug/datatug-core/pkg/storage"
@@ -187,15 +191,37 @@ func (s fsProjectStore) putProjectFile(projFile datatug.ProjectFile) error {
 			hasExtra = true
 		}
 	}
-	if !hasExtra {
-		return saveJSONFile(s.projectPath, s.projectPath, storage.ProjectSummaryFileName, projFile)
+	want := make(map[string]json.RawMessage, len(fields))
+	for key, value := range fields {
+		want[key] = value
 	}
 	for key, value := range updated {
-		fields[key] = value
+		want[key] = value
 	}
-	// Both maps contain only RawMessages produced by successful JSON decoding.
-	body, _ = json.Marshal(fields)
-	return durableEnvironmentFile(path.Join(s.projectPath, storage.ProjectSummaryFileName), body, 0600)
+	// The project file lives in a Git repository: an existing one is edited
+	// in place, member by member, so a member that keeps its value keeps its
+	// bytes and its position, a changed one is laid out as the file lays out
+	// its members, and a file whose value does not change is not written.
+	object, _ := jsonlayout.Scan(body) // a ProjectFile marshals to an object
+	order := make([]string, len(object.Members))
+	for i, m := range object.Members {
+		order[i] = m.Name
+	}
+	// Opaque members exist only in an existing object, so a project file
+	// that is not there (or is null) has none: it is written whole.
+	merged, ok := jsonlayout.Merge(existing, want, order)
+	switch {
+	case !ok:
+		return saveJSONFile(s.projectPath, s.projectPath, storage.ProjectSummaryFileName, projFile)
+	case bytes.Equal(merged, existing):
+		return nil
+	case !hasExtra:
+		return plainfs.WriteFile(s.projectPath, path.Join(s.projectPath, storage.ProjectSummaryFileName), func(w io.Writer) error {
+			_, err := w.Write(merged)
+			return err
+		})
+	}
+	return durableEnvironmentFile(path.Join(s.projectPath, storage.ProjectSummaryFileName), merged, 0600)
 }
 
 //func projItemFileName(id, prefix string) string {

@@ -123,7 +123,7 @@ func TestEnvironmentStoreSummaryFailures(t *testing.T) {
 		if err := os.Mkdir(filepath.Join(root, "datatug-project.json"), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := syncProjectFileEnvironments(root); !errors.Is(err, ErrEnvironmentRecoveryRequired) {
+		if _, err := syncProjectFileEnvironments(root); !errors.Is(err, ErrEnvironmentRecoveryRequired) {
 			t.Fatalf("got %v", err)
 		}
 	})
@@ -132,7 +132,7 @@ func TestEnvironmentStoreSummaryFailures(t *testing.T) {
 		if err := os.WriteFile(file, nil, 0600); err != nil {
 			t.Fatal(err)
 		}
-		if err := syncProjectFileEnvironments(file); err == nil || os.IsNotExist(err) {
+		if _, err := syncProjectFileEnvironments(file); err == nil || os.IsNotExist(err) {
 			t.Fatalf("got %v", err)
 		}
 	})
@@ -146,14 +146,14 @@ func TestEnvironmentStoreSummaryFailures(t *testing.T) {
 		if _, err := os.ReadFile(name); err == nil {
 			t.Skip("file permissions are not enforced for this user")
 		}
-		if err := syncProjectFileEnvironments(root); err == nil {
+		if _, err := syncProjectFileEnvironments(root); err == nil {
 			t.Fatal("expected an error")
 		}
 	})
 	t.Run("environments folder unreadable", func(t *testing.T) {
 		root := summaryProject(t, summaryProjectFile)
 		failReadDir(t)
-		if err := syncProjectFileEnvironments(root); !errors.Is(err, errSummaryReadDir) {
+		if _, err := syncProjectFileEnvironments(root); !errors.Is(err, errSummaryReadDir) {
 			t.Fatalf("got %v", err)
 		}
 	})
@@ -168,7 +168,7 @@ func TestEnvironmentStoreSummaryFailures(t *testing.T) {
 			_ = f.Close()
 			t.Skip("file permissions are not enforced for this user")
 		}
-		if err := syncProjectFileEnvironments(root); err == nil {
+		if _, err := syncProjectFileEnvironments(root); err == nil {
 			t.Fatal("expected an error")
 		}
 	})
@@ -188,7 +188,7 @@ func TestCheckProjectEnvironmentsSummary(t *testing.T) {
 	if err := CheckProjectEnvironmentsSummary(ctx, root); !errors.Is(err, datatug.ErrEnvironmentsSummaryDrift) {
 		t.Fatalf("drift not reported: %v", err)
 	}
-	if err := syncProjectFileEnvironments(root); err != nil {
+	if _, err := syncProjectFileEnvironments(root); err != nil {
 		t.Fatal(err)
 	}
 	if err := CheckProjectEnvironmentsSummary(ctx, root); err != nil {
@@ -400,5 +400,30 @@ func TestEnvironmentStoreWriteJoinsAHeldLock(t *testing.T) {
 	}
 	if got := summaryOf(t, root); got != `[{"id":"dev"}]` {
 		t.Fatalf("summary %s", got)
+	}
+}
+
+// datatug-cli#662: the repair of a drifted summary changes only the bytes of
+// the summary, in the file's own layout, and writes nothing when in sync.
+func TestRepairProjectEnvironmentsSummary(t *testing.T) {
+	ctx := context.Background()
+	drifted := "{\n  \"id\": \"p1\",\n  \"environments\": [\n    {\n      \"id\": \"prod\"\n    },\n    {\n      \"id\": \"dev\"\n    }\n  ],\n  \"access\": \"public\",\n  \"created\": {\"at\": \"2026-01-02T03:04:05Z\"}\n}\n"
+	root := summaryProject(t, drifted, "prod", "dev")
+	changed, err := RepairProjectEnvironmentsSummary(ctx, root)
+	if err != nil || !changed {
+		t.Fatalf("repair: %v %v", changed, err)
+	}
+	want := "{\n  \"id\": \"p1\",\n  \"environments\": [\n    {\n      \"id\": \"dev\",\n      \"title\": \"dev title\"\n    },\n    {\n      \"id\": \"prod\",\n      \"title\": \"prod title\"\n    }\n  ],\n  \"access\": \"public\",\n  \"created\": {\"at\": \"2026-01-02T03:04:05Z\"}\n}\n"
+	if got := readLayoutFile(t, filepath.Join(root, "datatug-project.json")); got != want {
+		t.Fatalf("repaired:\n%s", got)
+	}
+	if err = CheckProjectEnvironmentsSummary(ctx, root); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err = RepairProjectEnvironmentsSummary(ctx, root); err != nil || changed {
+		t.Fatalf("second repair: %v %v", changed, err)
+	}
+	if _, err = RepairProjectEnvironmentsSummary(ctx, ""); err == nil {
+		t.Fatal("no project folder accepted")
 	}
 }

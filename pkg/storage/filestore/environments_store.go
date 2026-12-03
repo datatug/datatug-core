@@ -248,7 +248,7 @@ func (s fsEnvironmentsStore) thenSyncProjectFile(err error) error {
 	if err != nil {
 		return err
 	}
-	if err = syncProjectFileEnvironments(s.projectDir); err != nil {
+	if _, err = syncProjectFileEnvironments(s.projectDir); err != nil {
 		return fmt.Errorf("failed to update the project file's environments summary: %w", err)
 	}
 	return nil
