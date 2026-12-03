@@ -36,6 +36,8 @@ type Member struct {
 // of nested values, and the text between a name and its value.
 type Layout struct {
 	Indent, Unit, Colon string
+	// Newline is "\r\n" in a file that ends its lines so, else "\n".
+	Newline string
 }
 
 // Scan locates the members of body, a valid JSON value. It is false when
@@ -74,11 +76,15 @@ func Scan(body []byte) (object Object, ok bool) {
 // indentation from the first nested line; an object with no member is laid
 // out with DefaultIndent.
 func detectLayout(body []byte, object Object) Layout {
+	newline := "\n"
+	if bytes.Contains(body, []byte("\r\n")) {
+		newline = "\r\n"
+	}
 	if len(object.Members) == 0 {
-		return Layout{Indent: DefaultIndent, Unit: DefaultIndent, Colon: ": "}
+		return Layout{Indent: DefaultIndent, Unit: DefaultIndent, Colon: ": ", Newline: newline}
 	}
 	first := object.Members[0]
-	layout := Layout{Colon: string(body[first.KeyEnd:first.ValueStart])}
+	layout := Layout{Colon: string(body[first.KeyEnd:first.ValueStart]), Newline: newline}
 	gap := string(body[object.Open+1 : first.KeyStart])
 	if at := strings.LastIndexByte(gap, '\n'); at >= 0 {
 		layout.Indent = gap[at+1:]
@@ -96,13 +102,16 @@ func (l Layout) Encode(value []byte) []byte {
 		return out.Bytes()
 	}
 	_ = json.Indent(&out, value, l.Indent, l.Unit) // value is valid JSON
+	if l.Newline == "\r\n" {
+		return bytes.ReplaceAll(out.Bytes(), []byte("\n"), []byte("\r\n"))
+	}
 	return out.Bytes()
 }
 
 // Splice replaces body[start:end] with with.
 func Splice(body []byte, start, end int, with []byte) []byte {
-	out := make([]byte, 0, len(body)+len(with))
-	out = append(out, body[:start]...)
+	// append grows the slice as needed: no size arithmetic here.
+	out := append([]byte(nil), body[:start]...)
 	out = append(out, with...)
 	return append(out, body[end:]...)
 }
@@ -128,11 +137,11 @@ func (o Object) Append(body []byte, name string, value []byte) []byte {
 	key, _ := json.Marshal(name) // a string always marshals
 	member := string(key) + o.Layout.Colon + string(o.Layout.Encode(value))
 	if len(o.Members) == 0 {
-		return Splice(body, o.Open+1, o.Close, []byte("\n"+o.Layout.Indent+member+"\n"))
+		return Splice(body, o.Open+1, o.Close, []byte(o.Layout.Newline+o.Layout.Indent+member+o.Layout.Newline))
 	}
 	separator := ","
 	if o.Layout.Indent != "" {
-		separator += "\n" + o.Layout.Indent
+		separator += o.Layout.Newline + o.Layout.Indent
 	}
 	last := o.Members[len(o.Members)-1]
 	return Splice(body, last.ValueEnd, last.ValueEnd, []byte(separator+member))

@@ -159,17 +159,25 @@ func TestEnvironmentStoreSummaryFailures(t *testing.T) {
 	})
 	t.Run("project file cannot be written", func(t *testing.T) {
 		root := summaryProject(t, summaryProjectFile, "dev")
-		name := filepath.Join(root, "datatug-project.json")
-		if err := os.Chmod(name, 0400); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = os.Chmod(name, 0600) })
-		if f, err := os.OpenFile(name, os.O_WRONLY, 0); err == nil {
-			_ = f.Close()
-			t.Skip("file permissions are not enforced for this user")
-		}
+		before, _ := os.ReadFile(filepath.Join(root, "datatug-project.json"))
+		original := environmentOS
+		t.Cleanup(func() { environmentOS = original })
+		environmentOS.CreateTemp = func(string, string) (environmentFile, error) { return nil, errors.New("disk full") }
 		if _, err := syncProjectFileEnvironments(root); err == nil {
 			t.Fatal("expected an error")
+		}
+		// The write is atomic: a failed one leaves the old file whole.
+		if after, _ := os.ReadFile(filepath.Join(root, "datatug-project.json")); string(after) != string(before) {
+			t.Fatalf("project file changed by a failed write: %s", after)
+		}
+	})
+	t.Run("only a plain project file is replaced", func(t *testing.T) {
+		root := t.TempDir()
+		if err := replaceProjectFile(filepath.Join(root, "missing.json"), nil); !os.IsNotExist(err) {
+			t.Fatalf("missing file: %v", err)
+		}
+		if err := replaceProjectFile(root, nil); !errors.Is(err, ErrEnvironmentRecoveryRequired) {
+			t.Fatalf("folder: %v", err)
 		}
 	})
 }

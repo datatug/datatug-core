@@ -29,13 +29,13 @@ func TestScan(t *testing.T) {
 	if want := []string{`"x\"}"`, `{"c":[1,{"d":null}]}`, `-1.5e3`, `true`}; !equalStrings(values, want) {
 		t.Fatalf("values %q", values)
 	}
-	if object.Layout != (Layout{Indent: "  ", Unit: "  ", Colon: ": "}) {
+	if object.Layout != (Layout{Indent: "  ", Unit: "  ", Colon: ": ", Newline: "\n"}) {
 		t.Fatalf("layout %+v", object.Layout)
 	}
-	if object, _ = Scan([]byte(`{"a":1}`)); object.Layout != (Layout{Colon: ":"}) {
+	if object, _ = Scan([]byte(`{"a":1}`)); object.Layout != (Layout{Colon: ":", Newline: "\n"}) {
 		t.Fatalf("compact layout %+v", object.Layout)
 	}
-	if object, _ = Scan([]byte(`{ }`)); object.Layout != (Layout{Indent: DefaultIndent, Unit: DefaultIndent, Colon: ": "}) || object.Close != 2 {
+	if object, _ = Scan([]byte(`{ }`)); object.Layout != (Layout{Indent: DefaultIndent, Unit: DefaultIndent, Colon: ": ", Newline: "\n"}) || object.Close != 2 {
 		t.Fatalf("empty layout %+v", object)
 	}
 }
@@ -75,6 +75,21 @@ func TestEditMembers(t *testing.T) {
 	empty := []byte("{}\n")
 	object, _ = Scan(empty)
 	if got := object.Append(empty, "a", raw(`[1]`)); string(got) != "{\n\t\"a\": [\n\t\t1\n\t]\n}\n" {
+		t.Fatalf("append to empty: %q", got)
+	}
+}
+
+// A file that ends its lines with CRLF keeps doing so: an appended or
+// changed member does not mix line endings into it.
+func TestEditKeepsCRLF(t *testing.T) {
+	crlf := []byte("{\r\n  \"a\": 1\r\n}\r\n")
+	object, _ := Scan(crlf)
+	if got := object.Append(crlf, "b", raw(`[1]`)); string(got) != "{\r\n  \"a\": 1,\r\n  \"b\": [\r\n    1\r\n  ]\r\n}\r\n" {
+		t.Fatalf("append: %q", got)
+	}
+	empty := []byte("{}\r\n")
+	object, _ = Scan(empty)
+	if got := object.Append(empty, "a", raw(`1`)); string(got) != "{\r\n\t\"a\": 1\r\n}\r\n" {
 		t.Fatalf("append to empty: %q", got)
 	}
 }

@@ -4,13 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
 
-	"github.com/datatug/datatug-core/internal/plainfs"
 	"github.com/datatug/datatug-core/pkg/datatug"
 	"github.com/datatug/datatug-core/pkg/storage"
 )
@@ -45,10 +43,23 @@ func syncProjectFileEnvironments(projectDir string) (changed bool, err error) {
 	if err != nil || !changed {
 		return false, err
 	}
-	return true, plainfs.WriteFile(projectDir, name, func(w io.Writer) error {
-		_, err := w.Write(synced)
+	return true, replaceProjectFile(name, synced)
+}
+
+// replaceProjectFile replaces the plain project file at name with body
+// atomically: a temporary file in the same folder, synced, renamed over it,
+// keeping its permissions. A crash or a full disk leaves the old file, never
+// a truncated one. Anything but a plain file in its place (a link) is
+// refused, and the rename replaces the name rather than following a link.
+func replaceProjectFile(name string, body []byte) error {
+	st, err := os.Lstat(name)
+	if err != nil {
 		return err
-	})
+	}
+	if !st.Mode().IsRegular() {
+		return fmt.Errorf("%w: project metadata is not a regular file", ErrEnvironmentRecoveryRequired)
+	}
+	return durableEnvironmentFile(name, body, st.Mode().Perm())
 }
 
 // RepairProjectEnvironmentsSummary rebuilds the "environments" summary of

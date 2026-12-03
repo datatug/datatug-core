@@ -369,9 +369,6 @@ func withEnvironmentFiles(ctx context.Context, projectRoot, stateRoot string, in
 		if err = marker.Close(); err != nil {
 			return err
 		}
-		// A marker left out of the local exclude file is only an untracked
-		// file: that never fails an environment write.
-		_ = ignoreEnvironmentMarkers(root)
 	}
 	namespace, e := environmentNamespace(root, stateRoot)
 	if e != nil {

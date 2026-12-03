@@ -5,14 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"os"
 	"path"
 	"strings"
 
 	"github.com/datatug/datatug-core/internal/jsonlayout"
-	"github.com/datatug/datatug-core/internal/plainfs"
 	"github.com/datatug/datatug-core/pkg/datatug"
 	"github.com/datatug/datatug-core/pkg/parallel"
 	"github.com/datatug/datatug-core/pkg/storage"
@@ -185,12 +183,6 @@ func (s fsProjectStore) putProjectFile(projFile datatug.ProjectFile) error {
 			delete(fields, key)
 		}
 	}
-	hasExtra := false
-	for key := range fields {
-		if _, ok := updated[key]; !ok {
-			hasExtra = true
-		}
-	}
 	want := make(map[string]json.RawMessage, len(fields))
 	for key, value := range fields {
 		want[key] = value
@@ -215,13 +207,9 @@ func (s fsProjectStore) putProjectFile(projFile datatug.ProjectFile) error {
 		return saveJSONFile(s.projectPath, s.projectPath, storage.ProjectSummaryFileName, projFile)
 	case bytes.Equal(merged, existing):
 		return nil
-	case !hasExtra:
-		return plainfs.WriteFile(s.projectPath, path.Join(s.projectPath, storage.ProjectSummaryFileName), func(w io.Writer) error {
-			_, err := w.Write(merged)
-			return err
-		})
 	}
-	return durableEnvironmentFile(path.Join(s.projectPath, storage.ProjectSummaryFileName), merged, 0600)
+	// The existing file is replaced atomically.
+	return replaceProjectFile(path.Join(s.projectPath, storage.ProjectSummaryFileName), merged)
 }
 
 //func projItemFileName(id, prefix string) string {
