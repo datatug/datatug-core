@@ -17,3 +17,13 @@ The format is specified in
 A project without the file has no stored foreign keys; no other file of the
 project is read or changed by it.
 Deleting a model (`DeleteDbModel`) removes the file of its foreign keys with its own file.
+
+## OpenFlange pipes and pipelines
+
+`fsProjectStore` implements the optional `datatug.PipelinesStore`: the project's own
+[OpenFlange](https://openflange.org/) pipes in `pipes/<id>/` (`OPENFLANGE.md` and the
+implementation files) and its pipelines in `pipelines/<id>/` (`pipeline.yaml`, an optional
+`OPENFLANGE.md`, and the designer's layout in `pipeline.layout.yaml`, never in the pipeline
+file). The files are stored byte for byte and replaced by a rename; reads go through an
+`os.Root` of the project. The contract is
+[spec/features/openflange-pipelines-storage](../../../spec/features/openflange-pipelines-storage/README.md).
