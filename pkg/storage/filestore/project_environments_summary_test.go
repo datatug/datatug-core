@@ -431,6 +431,12 @@ func TestRepairProjectEnvironmentsSummary(t *testing.T) {
 	if changed, err = RepairProjectEnvironmentsSummary(ctx, root); err != nil || changed {
 		t.Fatalf("second repair: %v %v", changed, err)
 	}
+	// The repair leaves no environment markers in the project folder.
+	for _, marker := range []string{".datatug-environments.lock", ".datatug-environments-owner.json"} {
+		if _, err = os.Lstat(filepath.Join(root, marker)); !os.IsNotExist(err) {
+			t.Fatalf("%s left in the project folder: %v", marker, err)
+		}
+	}
 	if _, err = RepairProjectEnvironmentsSummary(ctx, ""); err == nil {
 		t.Fatal("no project folder accepted")
 	}

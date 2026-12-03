@@ -68,8 +68,16 @@ func replaceProjectFile(name string, body []byte) error {
 // only the bytes of that member, keeping the file's layout, and writes
 // nothing when the summary is in sync; changed says whether it wrote. A
 // project without a project file is left alone.
+//
+// The repair is one atomic replace of one file, so it needs no transaction
+// journal: it holds the folder's exclusive lock, as every environment write
+// does (and recovers a pending transaction first), but creates no
+// environment markers in the project folder (datatug-cli#662).
 func RepairProjectEnvironmentsSummary(ctx context.Context, projectDir string) (changed bool, err error) {
-	err = withEnvironmentStoreLock(ctx, projectDir, func(context.Context) error {
+	if projectDir == "" {
+		return false, datatug.ErrProjectDoesNotExist
+	}
+	err = withEnvironmentStoreReadLock(ctx, projectDir, func(context.Context) error {
 		changed, err = syncProjectFileEnvironments(projectDir)
 		return err
 	})
