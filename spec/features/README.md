@@ -16,6 +16,7 @@ Feature specifications for this project.
 | [Multi-series saved board bar chart](board-multi-series-chart/README.md) | Draft | A saved bar chart displays two to eight measures from one admitted query while preserving legacy single-measure boards. |
 | [Evidence-bound resolution and saved evidence charts](evidence-bound-resolution-and-charts/README.md) | Draft | Required resolution criteria and generic held-result timeline and heatmap board contracts. |
 | [DALGO project assets](dalgo-project-assets/README.md) | Draft | A saved board or entity must survive a fresh read through the actual Go ProjectStore, including timeline/heatmap widgets and physical entity structure. Implement bounded DALGO asset members while preserving project ownership at the caller's admitted root. |
+| [OpenFlange pipes and pipelines of a project](openflange-pipelines-storage/README.md) | Draft | A project stores its own OpenFlange pipes in `pipes/<id>/` and its pipelines in `pipelines/<id>/`, as the canonical OpenFlange files, byte for byte. DataTug adds no format of its own: any OpenFlange runner can read the folders, and DataTug can read folders another tool wrote. The file store reads and writes them through an optional interface, `datatug.PipelinesStore`, which a project store implements when it keeps pipelines; `ProjectStore` does not grow. |
 
 ## Open Questions
 

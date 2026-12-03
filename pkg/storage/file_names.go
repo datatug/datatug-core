@@ -17,9 +17,14 @@ const (
 	EntitiesFolder          = "entities"
 	EnvironmentsFolder      = "environments"
 	QueriesFolder           = "queries"
-	RecordsetsFolder        = "recordsets"
-	ServersFolder           = "servers"
-	SchemasFolder           = "schemas"
+	// PipesFolder holds the project's own OpenFlange pipes, `pipes/<id>/OPENFLANGE.md`
+	// with the implementation files beside it.
+	PipesFolder = "pipes"
+	// PipelinesFolder holds the project's OpenFlange pipelines, `pipelines/<id>/pipeline.yaml`.
+	PipelinesFolder  = "pipelines"
+	RecordsetsFolder = "recordsets"
+	ServersFolder    = "servers"
+	SchemasFolder    = "schemas"
 	//TablesFolder            = "tables"
 	//ViewsFolder             = "views"
 	//DatatugFolder          = "datatug"
