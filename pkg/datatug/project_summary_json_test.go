@@ -86,3 +86,40 @@ func TestProjectSummaryJSONErrors(t *testing.T) {
 		t.Fatal("project file marshal error not returned")
 	}
 }
+
+// A summary carries the project file's environments summary (#659) and its
+// own entities: both survive a JSON round trip, and neither lands in the
+// file's opaque metadata.
+func TestProjectSummaryJSONRoundTripKeepsEnvironmentsAndEntities(t *testing.T) {
+	summary := ProjectSummary{
+		ProjectFile: ProjectFile{
+			ProjectItem:  ProjectItem{ProjItemBrief: ProjItemBrief{ID: "p"}, Access: "private"},
+			Created:      &ProjectCreated{At: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)},
+			Environments: []*ProjEnvBrief{{ID: "local"}, {ID: "prod", Title: "Production"}},
+		},
+		Entities: []*ProjEntityBrief{{ProjItemBrief: ProjItemBrief{ID: "Album"}}},
+	}
+	body, err := json.Marshal(summary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `{"access":"private","created":{"at":"2026-01-02T03:04:05Z"},"entities":[{"id":"Album"}],"environments":[{"id":"local"},{"id":"prod","title":"Production"}],"id":"p"}`
+	if string(body) != want {
+		t.Fatalf("marshalled:\n got %s\nwant %s", body, want)
+	}
+	var decoded ProjectSummary
+	if err = json.Unmarshal(body, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(decoded, summary) || decoded.jsonMetadata != nil {
+		t.Fatalf("round trip:\n got %+v\nwant %+v", decoded, summary)
+	}
+	// The project file alone keeps its environments and ignores nothing.
+	var file ProjectFile
+	if err = json.Unmarshal(body, &file); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(file.Environments, summary.Environments) || string(file.jsonMetadata["entities"]) != `[{"id":"Album"}]` {
+		t.Fatalf("project file: %+v metadata %s", file.Environments, file.jsonMetadata)
+	}
+}
