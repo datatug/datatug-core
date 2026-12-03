@@ -71,7 +71,9 @@ func TestSaveOfASmallProjectWritesTheSameTreeAsBefore(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	const want = "56e797d6714514c7686f41a634a6bb1c6adde10c599a57f6817ab2cece921943"
+	// Re-pinned once more by datatug-cli#659: datatug-project.json now ends
+	// with its "environments" summary ([{"id":"local","title":"Local"}]).
+	const want = "1be60f013b0a20f229062bff8d002715aeaa16bfb4067a37ff9aca2340fdc3f1"
 	if got := treeHash(t, root); got != want {
 		t.Fatalf("tree hash = %s, want %s", got, want)
 	}

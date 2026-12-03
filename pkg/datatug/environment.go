@@ -53,9 +53,12 @@ func (v Environment) Validate() error {
 	return v.Kind.Validate()
 }
 
-// ProjEnvBrief hold env brief in project summary
+// ProjEnvBrief is one entry of the project file's "environments" summary: the
+// environment's id and, when set, its title. Stores rebuild the summary from
+// the environments folder on every write (see EnvironmentsSummary).
 type ProjEnvBrief struct {
-	ProjectItem
+	ID    string `json:"id" firestore:"id"`
+	Title string `json:"title,omitempty" firestore:"title,omitempty"`
 	//NumberOf ProjEnvNumbers `json:"numberOf"` Lets not to have this for now as makes git conflicts resolution harder.
 }
 

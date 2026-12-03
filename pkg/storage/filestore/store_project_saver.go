@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path"
+	"strings"
 
 	"github.com/datatug/datatug-core/pkg/datatug"
 	"github.com/datatug/datatug-core/pkg/parallel"
@@ -36,14 +37,6 @@ func (s fsProjectStore) saveProjectUnlocked(ctx context.Context, project *datatu
 	}
 	if err = parallel.Run(
 		func() (err error) {
-			//log.Println("Saving project file...")
-			if err = s.saveProjectFile(project); err != nil {
-				return fmt.Errorf("failed to save project file: %w", err)
-			}
-			//log.Println("Saved project file.")
-			return
-		},
-		func() (err error) {
 			if len(project.Entities) > 0 {
 				//log.Printf("Saving %v entities...\n", len(project.Entities))
 				if err = s.SaveEntities(ctx, project.Entities); err != nil {
@@ -59,7 +52,9 @@ func (s fsProjectStore) saveProjectUnlocked(ctx context.Context, project *datatu
 			if len(project.Environments) > 0 {
 				log.Printf("Saving %v environments...\n", len(project.Environments))
 				environmentStore := newFsEnvironmentsStore(s.projectPath)
-				if err = environmentStore.SaveEnvironments(ctx, project.Environments); err != nil {
+				// The project file below summarizes the environments folder, so
+				// it is written once, after every environment.
+				if err = environmentStore.saveEnvironments(ctx, project.Environments); err != nil {
 					return fmt.Errorf("failed to save environments: %w", err)
 				}
 				log.Printf("Saved %v environments.", len(project.Environments))
@@ -113,6 +108,11 @@ func (s fsProjectStore) saveProjectUnlocked(ctx context.Context, project *datatu
 		//},
 	); err != nil {
 		return err
+	}
+	// Written last: its environments summary is read from the environments
+	// folder the parts above have just written.
+	if err = s.saveProjectFile(project); err != nil {
+		return fmt.Errorf("failed to save project file: %w", err)
 	}
 	return nil
 }
@@ -174,6 +174,13 @@ func (s fsProjectStore) putProjectFile(projFile datatug.ProjectFile) error {
 	// A successful ProjectFile marshal emits a JSON object; raw metadata was
 	// validated by that marshal before it can enter this map.
 	_ = json.Unmarshal(body, &updated)
+	for key := range fields {
+		// The summary is rebuilt on every store: a stale one is never kept,
+		// even when the project now has no environments (no member).
+		if strings.EqualFold(key, "environments") {
+			delete(fields, key)
+		}
+	}
 	hasExtra := false
 	for key := range fields {
 		if _, ok := updated[key]; !ok {
@@ -224,6 +231,13 @@ func (s fsProjectStore) saveProjectFile(project *datatug.Project) error {
 		Repository: project.Repository,
 		//UUID:    project.UUID,
 		Created: project.Created,
+	}
+	environments, err := newFsEnvironmentsStore(s.projectPath).listEnvironmentsFolder()
+	if err != nil {
+		return fmt.Errorf("failed to read environments folder: %w", err)
+	}
+	if projFile.Environments, err = datatug.EnvironmentsSummary(environments, project.EnvironmentOrder); err != nil {
+		return fmt.Errorf("failed to summarize environments: %w", err)
 	}
 	//if existingProject.UUID == uuid.Nil {
 	//	projFile.UUID = project.UUID

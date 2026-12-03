@@ -14,6 +14,7 @@ func (v *ProjectFile) UnmarshalJSON(body []byte) error {
 	if err := validateProjectEnvironmentOrderJSON(body); err != nil {
 		return err
 	}
+	body = withoutMalformedEnvironmentsSummary(body)
 	var typed projectFileJSON
 	if err := json.Unmarshal(body, &typed); err != nil {
 		return err
@@ -23,7 +24,7 @@ func (v *ProjectFile) UnmarshalJSON(body []byte) error {
 	_ = json.Unmarshal(body, &fields)
 	for key := range fields {
 		switch strings.ToLower(key) {
-		case "id", "title", "folder", "tags", "userids", "access", "created", "repository", "environmentorder", "datamodels", "coordination", "databases":
+		case "id", "title", "folder", "tags", "userids", "access", "created", "repository", "environmentorder", "environments", "datamodels", "coordination", "databases":
 			delete(fields, key)
 		}
 	}
@@ -33,6 +34,34 @@ func (v *ProjectFile) UnmarshalJSON(body []byte) error {
 	*v = ProjectFile(typed)
 	return nil
 }
+
+// withoutMalformedEnvironmentsSummary drops an "environments" member that is
+// not a list of environment briefs. The summary is derived data: before it
+// was typed it was kept as opaque metadata, so a legacy value of another shape
+// must not make the project unreadable. The dropped summary reads as drifted
+// and the next store of the project file rebuilds it.
+func withoutMalformedEnvironmentsSummary(body []byte) []byte {
+	var fields map[string]json.RawMessage
+	// validateProjectEnvironmentOrderJSON has already decoded body this way.
+	_ = json.Unmarshal(body, &fields)
+	dropped := false
+	for key, value := range fields {
+		if strings.EqualFold(key, "environments") {
+			var summary []*ProjEnvBrief
+			if json.Unmarshal(value, &summary) != nil {
+				delete(fields, key)
+				dropped = true
+			}
+		}
+	}
+	if !dropped {
+		return body
+	}
+	// fields holds only RawMessages decoded from a valid JSON object.
+	body, _ = json.Marshal(fields)
+	return body
+}
+
 func (v ProjectFile) MarshalJSON() ([]byte, error) {
 	body, err := json.Marshal(projectFileJSON(v))
 	if err != nil || (v.Databases == nil && len(v.jsonMetadata) == 0 && (v.EnvironmentOrder == nil || len(v.EnvironmentOrder) > 0)) {

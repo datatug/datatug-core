@@ -229,9 +229,12 @@ type ProjectFile struct {
 	Created          *ProjectCreated `json:"created,omitempty" firestore:"created,omitempty"`
 	ProjectItem
 	Repository *ProjectRepository `json:"repository,omitempty" firestore:"repository,omitempty"`
+	// Environments summarizes the environments folder so that a project
+	// summary needs no extra reads. Stores rebuild it on every write of the
+	// project file or of an environment; see EnvironmentsSummary.
+	Environments []*ProjEnvBrief `json:"environments,omitempty" firestore:"environments,omitempty"`
 	//DbModels     []*ProjDbModelBrief `json:"dbModels,omitempty" firestore:"dbModels,omitempty"`
 	//Entities     []*ProjEntityBrief  `json:"entities,omitempty" firestore:"entities,omitempty"`
-	//Environments []*ProjEnvBrief     `json:"environments,omitempty" firestore:"environments,omitempty"`
 }
 
 // Validate returns error if not valid
