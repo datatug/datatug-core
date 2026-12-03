@@ -111,6 +111,29 @@ func (s fsEnvironmentsStore) loadEnvironment(_ context.Context, id string, o ...
 
 func (s fsEnvironmentsStore) loadEnvironments(_ context.Context, o ...datatug.StoreOption) (datatug.Environments, error) {
 	_ = datatug.GetStoreOptions(o...)
+	envs, err := s.listEnvironmentsFolder()
+	if err != nil {
+		return nil, err
+	}
+	project, err := loadProjectFileUnlocked(s.projectDir)
+	if err != nil && !errors.Is(err, datatug.ErrProjectDoesNotExist) {
+		return nil, err
+	}
+	order, _, err := datatug.ResolveEnvironmentOrder(envs.IDs(), project.EnvironmentOrder)
+	if err != nil {
+		return nil, err
+	}
+	sorted := make(datatug.Environments, 0, len(envs))
+	for _, id := range order {
+		sorted = append(sorted, envs.GetByID(id))
+	}
+	envs = sorted
+	return filterVisibleProjectItems(s.projectDir, "environment", "", envs, o...)
+}
+
+// listEnvironmentsFolder reads every environment of the environments folder,
+// archived ones included, in directory order.
+func (s fsEnvironmentsStore) listEnvironmentsFolder() (datatug.Environments, error) {
 	dirEntries, err := environmentReadDir(s.dirPath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -132,20 +155,7 @@ func (s fsEnvironmentsStore) loadEnvironments(_ context.Context, o ...datatug.St
 		}
 		envs = append(envs, env)
 	}
-	project, err := loadProjectFileUnlocked(s.projectDir)
-	if err != nil && !errors.Is(err, datatug.ErrProjectDoesNotExist) {
-		return nil, err
-	}
-	order, _, err := datatug.ResolveEnvironmentOrder(envs.IDs(), project.EnvironmentOrder)
-	if err != nil {
-		return nil, err
-	}
-	sorted := make(datatug.Environments, 0, len(envs))
-	for _, id := range order {
-		sorted = append(sorted, envs.GetByID(id))
-	}
-	envs = sorted
-	return filterVisibleProjectItems(s.projectDir, "environment", "", envs, o...)
+	return envs, nil
 }
 
 func (s fsEnvironmentsStore) loadEnvironmentSummary(_ context.Context, id string) (*datatug.EnvironmentSummary, error) {
@@ -215,12 +225,31 @@ func (s fsEnvironmentsStore) LoadEnvironmentSummary(ctx context.Context, id stri
 	err = withEnvironmentStoreReadLock(ctx, s.projectDir, func(ctx context.Context) error { v, err = s.loadEnvironmentSummary(ctx, id); return err })
 	return
 }
+
+// SaveEnvironment, SaveEnvironments and DeleteEnvironment rebuild the project
+// file's environments summary in the same locked write, so an added, removed
+// or retitled environment is never missing from a project summary.
 func (s fsEnvironmentsStore) SaveEnvironment(ctx context.Context, v *datatug.Environment) error {
-	return withEnvironmentStoreLock(ctx, s.projectDir, func(ctx context.Context) error { return s.saveEnvironment(ctx, v) })
+	return withEnvironmentStoreLock(ctx, s.projectDir, func(ctx context.Context) error {
+		return s.thenSyncProjectFile(s.saveEnvironment(ctx, v))
+	})
 }
 func (s fsEnvironmentsStore) SaveEnvironments(ctx context.Context, v datatug.Environments) error {
-	return withEnvironmentStoreLock(ctx, s.projectDir, func(ctx context.Context) error { return s.saveEnvironments(ctx, v) })
+	return withEnvironmentStoreLock(ctx, s.projectDir, func(ctx context.Context) error {
+		return s.thenSyncProjectFile(s.saveEnvironments(ctx, v))
+	})
 }
 func (s fsEnvironmentsStore) DeleteEnvironment(ctx context.Context, id string) error {
-	return withEnvironmentStoreLock(ctx, s.projectDir, func(ctx context.Context) error { return s.deleteEnvironment(ctx, id) })
+	return withEnvironmentStoreLock(ctx, s.projectDir, func(ctx context.Context) error {
+		return s.thenSyncProjectFile(s.deleteEnvironment(ctx, id))
+	})
+}
+func (s fsEnvironmentsStore) thenSyncProjectFile(err error) error {
+	if err != nil {
+		return err
+	}
+	if _, err = syncProjectFileEnvironments(s.projectDir); err != nil {
+		return fmt.Errorf("failed to update the project file's environments summary: %w", err)
+	}
+	return nil
 }

@@ -496,6 +496,10 @@ func (f *EnvironmentFiles) commitChecked(changes map[string][]byte, expected map
 	if f.namespace == "" {
 		return os.ErrPermission
 	}
+	changes, expected, e := f.withEnvironmentsSummary(changes, expected)
+	if e != nil {
+		return e
+	}
 	intent := environmentIntent{Binding: binding, Result: result}
 	keys := make([]string, 0, len(changes))
 	for rel := range changes {
@@ -550,7 +554,6 @@ func (f *EnvironmentFiles) commitChecked(changes map[string][]byte, expected map
 	// Intent and its receipt codec contain only strings, integers and slices
 	// of those primitives, with no caller-supplied raw JSON.
 	body, _ := json.Marshal(intent)
-	var e error
 	if e = durableEnvironmentFile(filepath.Join(f.namespace, "intent.json"), body, 0600); e != nil {
 		return e
 	}

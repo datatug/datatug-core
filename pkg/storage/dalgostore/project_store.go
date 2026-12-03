@@ -255,6 +255,18 @@ func (s *ProjectStore) SaveProject(ctx context.Context, p *datatug.Project) erro
 		if p.DataModels != nil {
 			return ErrDataModelsUnsupported
 		}
+		// The summary is rebuilt from the environments under the record.
+		items, err := NewProjectItemsStore(tx, s.projectID, key)
+		if err != nil {
+			return err
+		}
+		environments, err := items.listEnvironments(ctx)
+		if err != nil {
+			return err
+		}
+		// Stored environment IDs match assetIDPattern and are unique keys, so
+		// the summary cannot fail to build.
+		file.Environments, _ = datatug.EnvironmentsSummary(environments, file.EnvironmentOrder)
 		return tx.Set(ctx, record.NewRecordWithData(key, &file))
 	})
 }

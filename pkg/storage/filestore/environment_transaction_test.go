@@ -50,7 +50,9 @@ func TestEnvironmentTransactionTwoProcessSharedRecovery(t *testing.T) {
 				_, envErr := os.Stat(filepath.Join(root, "environments/new/new.env.json"))
 				committed := point != "stages" && point != "intent"
 				if committed {
-					if string(body) != `{"environmentOrder":["new"]}` || envErr != nil {
+					// The commit carries the project file's environments summary
+					// (#659), laid out as the committed file is.
+					if string(body) != `{"environmentOrder":["new"],"environments":[{"id":"new"}]}` || envErr != nil {
 						t.Fatal("partial recovered state")
 					}
 					if _, e = f.Operation("operation-A", "actor-B-authority-B"); !os.IsPermission(e) {
