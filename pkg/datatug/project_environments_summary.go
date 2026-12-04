@@ -119,53 +119,109 @@ func SyncProjectFileJSONEnvironments(body []byte, environments Environments) (sy
 	return setEnvironmentsSummaryMember(body, file.Environments), true, nil
 }
 
+// MaxProjectFileJSONSize bounds the project file that
+// SyncProjectFileJSONEnvironmentsSummary and SetProjectFileJSONEnvironmentOrder
+// accept: a caller that runs them on files it does not control, such as a
+// hosted service on a user's repository, must refuse a larger file before
+// calling (they return ErrProjectFileJSONTooLarge for one). The work they do is
+// linear in the size of the file.
+const MaxProjectFileJSONSize = 4 << 20
+
+// ErrProjectFileJSONTooLarge reports a project file over MaxProjectFileJSONSize.
+var ErrProjectFileJSONTooLarge = fmt.Errorf("project file is larger than %d bytes", MaxProjectFileJSONSize)
+
 // SyncProjectFileJSONEnvironmentsSummary is SyncProjectFileJSONEnvironments
 // for a caller that must carry the rest of the project file opaquely, such as
 // a hosted service committing to a user's repository. It decodes only the
 // members the summary depends on, environmentOrder and environments, so a
 // member this version cannot decode (for example a future dataModels version)
-// neither fails the sync nor changes. body must be a JSON object or null; a
-// null project file becomes an object holding the summary.
+// neither fails the sync nor changes. body must be a JSON object or null, of
+// at most MaxProjectFileJSONSize bytes; a null project file becomes an object
+// holding the summary.
+//
+// The summary follows the environmentOrder that encoding/json reads from body
+// (of duplicate members in any letter case, the last). The result holds one
+// summary member, the first one rewritten where it stands: other copies are
+// removed even when the one a decoder reads is in sync, since a case-sensitive
+// reader may read another. A malformed or empty summary of a project with no
+// environments is removed. An environment ID or title that is not valid
+// Unicode is refused. A second call on the result changes nothing.
 func SyncProjectFileJSONEnvironmentsSummary(body []byte, environments Environments) (synced []byte, changed bool, err error) {
-	if err = validateProjectEnvironmentOrderJSON(body); err != nil {
+	if err = checkProjectFileJSONMembers(body); err != nil {
 		return nil, false, err
 	}
-	var members struct {
-		EnvironmentOrder []string        `json:"environmentOrder"`
-		Environments     []*ProjEnvBrief `json:"environments"`
+	for _, env := range environments {
+		if !utf8.ValidString(env.ID) || !utf8.ValidString(env.Title) {
+			// json.Marshal would write U+FFFD: the file would never be in sync.
+			return nil, false, fmt.Errorf("environment %q: invalid Unicode in its ID or title", env.ID)
+		}
 	}
-	if err = json.Unmarshal(withoutMalformedEnvironmentsSummary(body), &members); err != nil {
+	var order struct {
+		EnvironmentOrder []string `json:"environmentOrder"`
+	}
+	// Decoded from body as it stands, so duplicates resolve as any decoder of
+	// the file resolves them.
+	if err = json.Unmarshal(body, &order); err != nil {
 		return nil, false, err
 	}
-	file := ProjectFile{EnvironmentOrder: members.EnvironmentOrder}
-	file.Environments = members.Environments
-	if changed, err = file.SyncEnvironmentsSummary(environments); err != nil || !changed {
-		return body, false, err
+	want, err := EnvironmentsSummary(environments, order.EnvironmentOrder)
+	if err != nil {
+		return nil, false, err
 	}
-	return setEnvironmentsSummaryMember(body, file.Environments), true, nil
+	var current struct {
+		Environments []*ProjEnvBrief `json:"environments"`
+	}
+	malformed := json.Unmarshal(body, &current) != nil
+	object, _ := jsonlayout.Scan(body)
+	copies := len(membersNamed(object, "environments"))
+	inSync := copies == 0 && want == nil ||
+		copies == 1 && !malformed && want != nil && sameEnvironmentsSummary(current.Environments, want)
+	if inSync {
+		return body, false, nil
+	}
+	return setEnvironmentsSummaryMember(body, want), true, nil
 }
 
 // SetProjectFileJSONEnvironmentOrder sets the "environmentOrder" member of the
 // project file body to order, in place, like SyncProjectFileJSONEnvironments
 // sets the summary: only that member's bytes change, in the file's own layout,
-// and a duplicate member in another letter case is removed. A nil order
-// removes the member. body must be a JSON object or null; other members are
-// not decoded. Rebuild the summary afterwards, since it follows this order.
-func SetProjectFileJSONEnvironmentOrder(body []byte, order []string) ([]byte, error) {
-	if err := validateProjectEnvironmentOrderJSON(body); err != nil {
-		return nil, err
+// and a duplicate member in any letter case is removed. A nil order removes
+// the member. It returns body unchanged, and false, when the file already
+// holds just that order. body must be a JSON object or null, of at most
+// MaxProjectFileJSONSize bytes; other members are not decoded. Rebuild the
+// summary afterwards, since it follows this order.
+func SetProjectFileJSONEnvironmentOrder(body []byte, order []string) (synced []byte, changed bool, err error) {
+	if err = checkProjectFileJSONMembers(body); err != nil {
+		return nil, false, err
 	}
 	for _, id := range order {
 		if !utf8.ValidString(id) {
 			// json.Marshal would silently replace the invalid bytes.
-			return nil, fmt.Errorf("invalid Unicode environment ID %q", id)
+			return nil, false, fmt.Errorf("invalid Unicode environment ID %q", id)
 		}
 	}
 	var value []byte
 	if order != nil {
 		value, _ = json.Marshal(order) // valid strings always marshal
 	}
-	return setProjectFileJSONMember(body, "environmentOrder", value), nil
+	object, _ := jsonlayout.Scan(body)
+	found := membersNamed(object, "environmentOrder")
+	switch {
+	case order == nil && len(found) == 0,
+		len(found) == 1 && order != nil && jsonlayout.Equal(body[object.Members[found[0]].ValueStart:object.Members[found[0]].ValueEnd], value):
+		return body, false, nil
+	}
+	return setProjectFileJSONMember(body, "environmentOrder", value), true, nil
+}
+
+// checkProjectFileJSONMembers refuses a body the in-place member edits do not
+// take: one over MaxProjectFileJSONSize, invalid JSON, anything but an object
+// or null, or an environmentOrder that is not valid Unicode.
+func checkProjectFileJSONMembers(body []byte) error {
+	if len(body) > MaxProjectFileJSONSize {
+		return ErrProjectFileJSONTooLarge
+	}
+	return validateProjectEnvironmentOrderJSON(body)
 }
 
 func setEnvironmentsSummaryMember(body []byte, summary []*ProjEnvBrief) []byte {
@@ -176,6 +232,17 @@ func setEnvironmentsSummaryMember(body []byte, summary []*ProjEnvBrief) []byte {
 	return setProjectFileJSONMember(body, "environments", value)
 }
 
+// membersNamed lists the indexes of the members of object named name in any
+// letter case, as encoding/json matches a field name.
+func membersNamed(object jsonlayout.Object, name string) (found []int) {
+	for i, m := range object.Members {
+		if strings.EqualFold(m.Name, name) {
+			found = append(found, i)
+		}
+	}
+	return found
+}
+
 // setProjectFileJSONMember sets the top-level member name of body, a JSON
 // object or null, to value, valid JSON, or removes it when value is nil. The
 // first member of that name in any letter case is rewritten where it stands
@@ -183,37 +250,58 @@ func setEnvironmentsSummaryMember(body []byte, summary []*ProjEnvBrief) []byte {
 // value; every other byte is kept.
 func setProjectFileJSONMember(body []byte, name string, value []byte) []byte {
 	object, ok := jsonlayout.Scan(body)
-	if !ok { // a null project file
-		if value == nil {
-			return body
-		}
+	found := membersNamed(object, name)
+	switch {
+	case value == nil: // a null project file has no member to remove
+		return editMembers(body, object, -1, nil, found)
+	case !ok: // a null project file
 		synced, _ := json.MarshalIndent(map[string]json.RawMessage{name: value}, "", jsonlayout.DefaultIndent)
 		return append(synced, '\n')
+	case len(found) == 0:
+		return object.Append(body, name, value)
+	default:
+		return editMembers(body, object, found[0], object.Layout.Encode(value), found[1:])
 	}
-	for replaced := false; ; object, _ = jsonlayout.Scan(body) {
-		var found []int // indexes of the members of that name
-		for i, m := range object.Members {
-			if strings.EqualFold(m.Name, name) {
-				found = append(found, i)
-			}
-		}
-		switch {
-		case value == nil && len(found) > 0:
-			body = object.Remove(body, found[0])
-		case value == nil:
-			return body
-		case len(found) == 0:
-			return object.Append(body, name, value)
-		case !replaced:
-			// The first member is rewritten where it stands.
-			m := object.Members[found[0]]
-			body = jsonlayout.Splice(body, m.ValueStart, m.ValueEnd, object.Layout.Encode(value))
-			replaced = true
-		case len(found) > 1:
-			// Any other one (a duplicate, possibly in another letter case) is removed.
-			body = object.Remove(body, found[1])
-		default:
-			return body
-		}
+}
+
+// editMembers rewrites the value of the member at index rewrite (none when it
+// is negative) to value and removes the members at the ascending indexes
+// removed, all after rewrite, each with the separator before it (the first
+// member with the one after it), as jsonlayout.Object.Remove does. It scans
+// nothing and builds the result in one pass, so any number of duplicates costs
+// one copy of body.
+func editMembers(body []byte, object jsonlayout.Object, rewrite int, value []byte, removed []int) []byte {
+	if len(removed) == 0 && rewrite < 0 {
+		return body
 	}
+	if len(removed) == len(object.Members) { // every member goes
+		return jsonlayout.Splice(body, object.Open+1, object.Close, nil)
+	}
+	type edit struct {
+		start, end int
+		with       []byte
+	}
+	var edits []edit
+	if rewrite >= 0 {
+		m := object.Members[rewrite]
+		edits = append(edits, edit{m.ValueStart, m.ValueEnd, value})
+	}
+	lead := 0 // members removed from the start of the object
+	for lead < len(removed) && removed[lead] == lead {
+		lead++
+	}
+	if lead > 0 {
+		edits = append(edits, edit{object.Members[0].KeyStart, object.Members[lead].KeyStart, nil})
+	}
+	for _, i := range removed[lead:] {
+		edits = append(edits, edit{object.Members[i-1].ValueEnd, object.Members[i].ValueEnd, nil})
+	}
+	out := make([]byte, 0, len(body))
+	at := 0
+	for _, e := range edits {
+		out = append(out, body[at:e.start]...)
+		out = append(out, e.with...)
+		at = e.end
+	}
+	return append(out, body[at:]...)
 }

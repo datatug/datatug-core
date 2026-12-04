@@ -3,6 +3,8 @@ package datatug
 import (
 	"encoding/json"
 	"strings"
+
+	"github.com/datatug/datatug-core/internal/jsonlayout"
 )
 
 type projectFileJSON ProjectFile
@@ -39,27 +41,22 @@ func (v *ProjectFile) UnmarshalJSON(body []byte) error {
 // not a list of environment briefs. The summary is derived data: before it
 // was typed it was kept as opaque metadata, so a legacy value of another shape
 // must not make the project unreadable. The dropped summary reads as drifted
-// and the next store of the project file rebuilds it.
+// and the next store of the project file rebuilds it. The member is cut out of
+// body as it stands, so every other member keeps its place: of duplicate
+// members, a decoder still reads the same one.
 func withoutMalformedEnvironmentsSummary(body []byte) []byte {
-	var fields map[string]json.RawMessage
-	// validateProjectEnvironmentOrderJSON has already decoded body this way.
-	_ = json.Unmarshal(body, &fields)
-	dropped := false
-	for key, value := range fields {
-		if strings.EqualFold(key, "environments") {
-			var summary []*ProjEnvBrief
-			if json.Unmarshal(value, &summary) != nil {
-				delete(fields, key)
-				dropped = true
-			}
-		}
-	}
-	if !dropped {
+	object, ok := jsonlayout.Scan(body)
+	if !ok { // null: validateProjectEnvironmentOrderJSON has refused the rest
 		return body
 	}
-	// fields holds only RawMessages decoded from a valid JSON object.
-	body, _ = json.Marshal(fields)
-	return body
+	var malformed []int
+	for _, i := range membersNamed(object, "environments") {
+		var summary []*ProjEnvBrief
+		if m := object.Members[i]; json.Unmarshal(body[m.ValueStart:m.ValueEnd], &summary) != nil {
+			malformed = append(malformed, i)
+		}
+	}
+	return editMembers(body, object, -1, nil, malformed)
 }
 
 func (v ProjectFile) MarshalJSON() ([]byte, error) {
