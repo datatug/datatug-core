@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/datatug/datatug-core/internal/jsonlayout"
 )
@@ -115,40 +116,104 @@ func SyncProjectFileJSONEnvironments(body []byte, environments Environments) (sy
 	if changed, err = file.SyncEnvironmentsSummary(environments); err != nil || !changed {
 		return body, false, err
 	}
+	return setEnvironmentsSummaryMember(body, file.Environments), true, nil
+}
+
+// SyncProjectFileJSONEnvironmentsSummary is SyncProjectFileJSONEnvironments
+// for a caller that must carry the rest of the project file opaquely, such as
+// a hosted service committing to a user's repository. It decodes only the
+// members the summary depends on, environmentOrder and environments, so a
+// member this version cannot decode (for example a future dataModels version)
+// neither fails the sync nor changes. body must be a JSON object or null; a
+// null project file becomes an object holding the summary.
+func SyncProjectFileJSONEnvironmentsSummary(body []byte, environments Environments) (synced []byte, changed bool, err error) {
+	if err = validateProjectEnvironmentOrderJSON(body); err != nil {
+		return nil, false, err
+	}
+	var members struct {
+		EnvironmentOrder []string        `json:"environmentOrder"`
+		Environments     []*ProjEnvBrief `json:"environments"`
+	}
+	if err = json.Unmarshal(withoutMalformedEnvironmentsSummary(body), &members); err != nil {
+		return nil, false, err
+	}
+	file := ProjectFile{EnvironmentOrder: members.EnvironmentOrder}
+	file.Environments = members.Environments
+	if changed, err = file.SyncEnvironmentsSummary(environments); err != nil || !changed {
+		return body, false, err
+	}
+	return setEnvironmentsSummaryMember(body, file.Environments), true, nil
+}
+
+// SetProjectFileJSONEnvironmentOrder sets the "environmentOrder" member of the
+// project file body to order, in place, like SyncProjectFileJSONEnvironments
+// sets the summary: only that member's bytes change, in the file's own layout,
+// and a duplicate member in another letter case is removed. A nil order
+// removes the member. body must be a JSON object or null; other members are
+// not decoded. Rebuild the summary afterwards, since it follows this order.
+func SetProjectFileJSONEnvironmentOrder(body []byte, order []string) ([]byte, error) {
+	if err := validateProjectEnvironmentOrderJSON(body); err != nil {
+		return nil, err
+	}
+	for _, id := range order {
+		if !utf8.ValidString(id) {
+			// json.Marshal would silently replace the invalid bytes.
+			return nil, fmt.Errorf("invalid Unicode environment ID %q", id)
+		}
+	}
+	var value []byte
+	if order != nil {
+		value, _ = json.Marshal(order) // valid strings always marshal
+	}
+	return setProjectFileJSONMember(body, "environmentOrder", value), nil
+}
+
+func setEnvironmentsSummaryMember(body []byte, summary []*ProjEnvBrief) []byte {
+	var value []byte
+	if summary != nil {
+		value, _ = json.Marshal(summary) // briefs hold only strings
+	}
+	return setProjectFileJSONMember(body, "environments", value)
+}
+
+// setProjectFileJSONMember sets the top-level member name of body, a JSON
+// object or null, to value, valid JSON, or removes it when value is nil. The
+// first member of that name in any letter case is rewritten where it stands
+// and any other one is removed, so a decoder (which reads the last) sees
+// value; every other byte is kept.
+func setProjectFileJSONMember(body []byte, name string, value []byte) []byte {
 	object, ok := jsonlayout.Scan(body)
 	if !ok { // a null project file
-		// Briefs hold only strings.
-		synced, _ = json.MarshalIndent(map[string]any{"environments": file.Environments}, "", jsonlayout.DefaultIndent)
-		return append(synced, '\n'), true, nil
+		if value == nil {
+			return body
+		}
+		synced, _ := json.MarshalIndent(map[string]json.RawMessage{name: value}, "", jsonlayout.DefaultIndent)
+		return append(synced, '\n')
 	}
-	// Briefs hold only strings.
-	summary, _ := json.Marshal(file.Environments)
-	synced = body
-	for replaced := false; ; object, _ = jsonlayout.Scan(synced) {
-		var summaries []int // indexes of the summary members
+	for replaced := false; ; object, _ = jsonlayout.Scan(body) {
+		var found []int // indexes of the members of that name
 		for i, m := range object.Members {
-			if strings.EqualFold(m.Name, "environments") {
-				summaries = append(summaries, i)
+			if strings.EqualFold(m.Name, name) {
+				found = append(found, i)
 			}
 		}
 		switch {
-		case file.Environments == nil && len(summaries) > 0:
-			// A project with no environments has no summary member.
-			synced = object.Remove(synced, summaries[0])
-		case file.Environments == nil:
-			return synced, true, nil
-		case len(summaries) == 0:
-			return object.Append(synced, "environments", summary), true, nil
+		case value == nil && len(found) > 0:
+			body = object.Remove(body, found[0])
+		case value == nil:
+			return body
+		case len(found) == 0:
+			return object.Append(body, name, value)
 		case !replaced:
-			// The first summary member is rewritten where it stands.
-			m := object.Members[summaries[0]]
-			synced = jsonlayout.Splice(synced, m.ValueStart, m.ValueEnd, object.Layout.Encode(summary))
+			// The first member is rewritten where it stands.
+			m := object.Members[found[0]]
+			body = jsonlayout.Splice(body, m.ValueStart, m.ValueEnd, object.Layout.Encode(value))
 			replaced = true
-		case len(summaries) > 1:
-			// Any other one (a duplicate in another letter case) is removed.
-			synced = object.Remove(synced, summaries[1])
+		case len(found) > 1:
+			// Any other one (a duplicate, possibly in another letter case) is removed.
+			body = object.Remove(body, found[1])
 		default:
-			return synced, true, nil
+			return body
 		}
 	}
 }
