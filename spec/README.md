@@ -1,6 +1,6 @@
 # Specifications
 
-SpecScore-formatted specifications for this project.
+SpecsCore-formatted specifications for this project.
 
 ## Contents
 

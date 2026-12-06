@@ -5,7 +5,7 @@ status: Draft
 
 # Feature: Indexes file of a database model
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-indexes-file?op=explore) | [Edit](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-indexes-file?op=edit) | [Ask question](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-indexes-file?op=ask) | [Request change](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-indexes-file?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-indexes-file?op=explore) | [Edit](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-indexes-file?op=edit) | [Ask question](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-indexes-file?op=ask) | [Request change](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-indexes-file?op=request-change) |
 **Status:** Draft
 **Source Ideas:** —
 
