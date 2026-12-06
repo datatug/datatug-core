@@ -18,15 +18,6 @@ on:
   pull_request:
     branches:
       - '**'
-    paths:
-      - 'go.*'
-      - '**/*.go'
-      - 'cmd/**'
-      - 'web/**'
-      - 'scripts/**'
-      - 'LICENSE'
-      - 'src/**'
-      - '.github/workflows/*.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
