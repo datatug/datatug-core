@@ -5,7 +5,7 @@ status: Draft
 
 # Feature: OpenFlange pipes and pipelines of a project
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/openflange-pipelines-storage?op=explore) | [Edit](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/openflange-pipelines-storage?op=edit) | [Ask question](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/openflange-pipelines-storage?op=ask) | [Request change](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/openflange-pipelines-storage?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/openflange-pipelines-storage?op=explore) | [Edit](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/openflange-pipelines-storage?op=edit) | [Ask question](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/openflange-pipelines-storage?op=ask) | [Request change](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/openflange-pipelines-storage?op=request-change) |
 **Status:** Draft
 **Source Ideas:** —
 

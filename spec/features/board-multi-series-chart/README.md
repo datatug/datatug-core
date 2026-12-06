@@ -5,7 +5,7 @@ status: Draft
 
 # Feature: Multi-series saved board bar chart
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/board-multi-series-chart?op=explore) | [Edit](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/board-multi-series-chart?op=edit) | [Ask question](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/board-multi-series-chart?op=ask) | [Request change](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/board-multi-series-chart?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/board-multi-series-chart?op=explore) | [Edit](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/board-multi-series-chart?op=edit) | [Ask question](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/board-multi-series-chart?op=ask) | [Request change](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/board-multi-series-chart?op=request-change) |
 **Status:** Draft
 **Source Ideas:** —
 

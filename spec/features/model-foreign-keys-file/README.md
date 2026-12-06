@@ -5,7 +5,7 @@ status: Draft
 
 # Feature: Foreign keys file of a database model
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-foreign-keys-file?op=explore) | [Edit](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-foreign-keys-file?op=edit) | [Ask question](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-foreign-keys-file?op=ask) | [Request change](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-foreign-keys-file?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-foreign-keys-file?op=explore) | [Edit](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-foreign-keys-file?op=edit) | [Ask question](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-foreign-keys-file?op=ask) | [Request change](https://specscore.studio/app/github.com/datatug/datatug-core/spec/features/model-foreign-keys-file?op=request-change) |
 **Status:** Draft
 **Source Ideas:** —
 
