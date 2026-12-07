@@ -5,10 +5,10 @@ go 1.27.0
 toolchain go1.27.4
 
 require (
-	github.com/dal-go/dalgo v0.105.0
+	github.com/dal-go/dalgo v0.105.1
 	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
 	github.com/gofrs/flock v0.13.2
-	github.com/ingitdb/ingitdb-go/ingitdb v0.11.3
+	github.com/ingitdb/ingitdb-go/ingitdb v0.11.4
 	github.com/mitchellh/go-homedir v1.1.0
 	github.com/qri-io/jsonschema v0.2.1
 	github.com/stretchr/testify v1.12.1
