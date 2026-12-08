@@ -24,8 +24,8 @@ github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2 h1:aBangftG7EVZoUb69Os
 github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2/go.mod h1:qwXFYgsP6T7XnJtbKlf1HP8AjxZZyzxMmc+Lq5GjlU4=
 github.com/cockroachdb/cockroach-go/v2 v2.2.0 h1:/5znzg5n373N/3ESjHF5SMLxiW4RKB05Ql//KWfeTFs=
 github.com/cockroachdb/cockroach-go/v2 v2.2.0/go.mod h1:u3MiKYGupPPjkn3ozknpMUpxPaNLTFWAya419/zv6eI=
-github.com/dal-go/dalgo v0.105.0 h1:wIq3jqODGrZ+Pj6nixBJAfpHVInn7gb2ep9sQ4R02Bg=
-github.com/dal-go/dalgo v0.105.0/go.mod h1:/ZIyaHFcAu70PHXf8QUlHN9e1qHuUCGESUYfvD1xnrE=
+github.com/dal-go/dalgo v0.105.1 h1:txSXM7ymOMaAVOvAqLOqo/FKlgW1WvOQfoCn1wJHaek=
+github.com/dal-go/dalgo v0.105.1/go.mod h1:/ZIyaHFcAu70PHXf8QUlHN9e1qHuUCGESUYfvD1xnrE=
 github.com/dal-go/dalgo2firestore v0.10.3 h1:AQSFCh0T+mao61lg2flJYqgbU/lpWIQ6bUYr89Drf04=
 github.com/dal-go/dalgo2firestore v0.10.3/go.mod h1:qWHAAOz9AVKdseFVQaaaoIUtzZFxFnQnzMUqaPTavTA=
 github.com/dal-go/dalgo2http v0.4.0 h1:vtkwd8x88kP4XLEZCt7kTFa5xJfQojJWJRKBHGEBg0k=
@@ -90,8 +90,8 @@ github.com/ingitdb/dalgo2ingitdb v0.7.3 h1:I7h2xwHVeDH+ladm5lBJKygAeDgzzz6Seodm3
 github.com/ingitdb/dalgo2ingitdb v0.7.3/go.mod h1:boqchnO8br74dYjzUT5lNYi/cLxg4GEfzGxHPZAa7Lk=
 github.com/ingitdb/dalgo2ingitdb4github v0.2.3 h1:9cOBFdWWtUREBkbnL5hvO7fT0gYzl08hLHy3jesiIJI=
 github.com/ingitdb/dalgo2ingitdb4github v0.2.3/go.mod h1:4AJrmWiyCBI+9pwLQq1PE8EFlgNfHboXXL4C/UJ5Tlg=
-github.com/ingitdb/ingitdb-go/ingitdb v0.11.3 h1:nR41h2HODF/tiNSRD+3nb4HIyrvs651qDQ2Dbb3ehVA=
-github.com/ingitdb/ingitdb-go/ingitdb v0.11.3/go.mod h1:DmkkXvzUlQs5sS5S2MLltE37CzcZ4vnN7NslApVEyWs=
+github.com/ingitdb/ingitdb-go/ingitdb v0.11.4 h1:DTuoh5rAGNixZc9RdVz6wuFgPSz2FFRti/LKGG+yses=
+github.com/ingitdb/ingitdb-go/ingitdb v0.11.4/go.mod h1:DmkkXvzUlQs5sS5S2MLltE37CzcZ4vnN7NslApVEyWs=
 github.com/ingr-io/ingr-go v0.0.2 h1:2AfFllqzCe2dCNtxIUo306oYzaZr//YzrVOHd0C73nI=
 github.com/ingr-io/ingr-go v0.0.2/go.mod h1:gb/dGW0qXziCq9iAIgk0yITyWY013w2bhdYiXO0RLuY=
 github.com/jackc/pgpassfile v1.0.0 h1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM=
