@@ -58,7 +58,7 @@ jobs:
           check-latest: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: false
       - name: Install lockfile-pinned browser test dependency
         working-directory: web/recordsetcompare
@@ -95,7 +95,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.27.4'
+          go-version: '1.27.5'
           cache: false
       - name: Resolve one semver tag created by the existing Core CI tag owner
         id: source
