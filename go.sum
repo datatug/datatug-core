@@ -47,8 +47,8 @@ github.com/stretchr/testify v1.3.0/go.mod h1:M5WIy9Dh21IEIfnGCwXGc5bZfKNJtfHm1UV
 github.com/stretchr/testify v1.4.0/go.mod h1:j7eGeouHqKxXV5pUuKE4zz7dFj8WfuZ+81PSLYec5m4=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
-github.com/strongo/aichat v0.15.12 h1:IagTEwFfh49aGrLnTGnn2fcgSvOGNqE3MoxaTTwb8nI=
-github.com/strongo/aichat v0.15.12/go.mod h1:5qZI7GNs6LPoA8ONlUyvN2WpBJMah+U0uiX6+cBhRNQ=
+github.com/strongo/aichat v0.15.13 h1:79mizxMioGMHRNTh+T5PAUTSIgBDKie+Bx1X94ngECs=
+github.com/strongo/aichat v0.15.13/go.mod h1:5qZI7GNs6LPoA8ONlUyvN2WpBJMah+U0uiX6+cBhRNQ=
 github.com/strongo/random v0.0.3 h1:R4XNjyBvlqL5Mln0meQO9d/Wy1SSN8CpCJ8sKSkIifw=
 github.com/strongo/random v0.0.3/go.mod h1:V/TldevwaA3XYhJApc5kQUmpAVUZhoEcsdl5m1+emx4=
 github.com/strongo/slice v0.3.17 h1:EU80UEK1C9p5KggsDm9lhxCqrD/NLkhCralekiqXOa0=
