@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -54,4 +54,4 @@ Given invalid IDs, malformed stored content,100/101items, payload/list overflow,
 Backend current query/source authorization and operation receipts are owned by shared-project-assets. MeaningGraph publication, shipping provider/recovery and evidence-backed resolution are outside this capability.
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*

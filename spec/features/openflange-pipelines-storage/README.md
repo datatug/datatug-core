@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Draft
 ---
 
@@ -97,4 +97,4 @@ Deleting a pipe or a pipeline removes its folder; deleting one that is not there
 - Should pipes and pipelines take part in project item archive visibility?
 
 ---
-*This document follows the https://specscore.md/feature-specification*
+*This document follows the https://specscore.org/feature-specification*
