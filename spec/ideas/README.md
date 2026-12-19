@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/ideas-index-specification
+format: https://specscore.org/ideas-index-specification
 ---
 
 # Ideas
@@ -16,4 +16,4 @@ Pre-spec one-pagers. Each Idea is a lint-clean problem-direction-MVP one-pager t
 None at this time.
 
 ---
-*This document follows the https://specscore.md/ideas-index-specification*
+*This document follows the https://specscore.org/ideas-index-specification*

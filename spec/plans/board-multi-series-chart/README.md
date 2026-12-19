@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Draft
 ---
 
@@ -54,4 +54,4 @@ After the compatible Apps build is deployed, add the paired chart beside the exi
 None at this time. The wire names remain a reviewed pre-implementation proposal until this Feature and Plan receive independent foundation approval.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*
