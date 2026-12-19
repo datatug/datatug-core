@@ -47,3 +47,23 @@ jobs:
           copilot-trigger-token: ${{ secrets.COPILOT_TRIGGER_TOKEN }}
           check-hint: "go vet ./... && go test ./..."
           pr: ${{ inputs.pr }}
+
+  refresh-repair:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success' &&
+      ((github.event.workflow_run.event == 'pull_request' &&
+        startsWith(github.event.workflow_run.head_branch, 'renovate/')) ||
+       (github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == github.event.repository.default_branch))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    steps:
+      - uses: sneat-co/cicd/actions/renovate-copilot-refresh@045fef0250c3028f9f115f8b8911d5091170968b
+        with:
+          copilot-trigger-token: ${{ secrets.COPILOT_TRIGGER_TOKEN }}
