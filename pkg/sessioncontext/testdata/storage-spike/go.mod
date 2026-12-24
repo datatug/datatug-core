@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	github.com/dal-go/dalgo v0.105.5
 	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
-	github.com/datatug/datatug-core v0.146.12
+	github.com/datatug/datatug-core v0.146.13
 	github.com/openvaultdb/openvaultdb-go v0.26.5
 	modernc.org/sqlite v1.64.0
 )
