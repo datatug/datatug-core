@@ -60,6 +60,6 @@ jobs:
       checks: read
       pull-requests: read
     steps:
-      - uses: sneat-co/cicd/actions/renovate-copilot-refresh@b1ea9e4a6225810ad391af88e79103fa173b288f # main
+      - uses: sneat-co/cicd/actions/renovate-copilot-refresh@f75e417ff00c4596078c77665501f9b03e85dec5 # main
         with:
           copilot-trigger-token: ${{ secrets.COPILOT_TRIGGER_TOKEN }}
