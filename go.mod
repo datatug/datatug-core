@@ -5,10 +5,10 @@ go 1.27.0
 toolchain go1.27.5
 
 require (
-	github.com/dal-go/dalgo v0.105.5
+	github.com/dal-go/dalgo v0.105.7
 	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
 	github.com/gofrs/flock v0.13.2
-	github.com/ingitdb/ingitdb-go/ingitdb v0.11.5
+	github.com/ingitdb/ingitdb-go/ingitdb v0.11.7
 	github.com/mitchellh/go-homedir v1.1.0
 	github.com/qri-io/jsonschema v0.2.1
 	github.com/stretchr/testify v1.12.1
@@ -21,7 +21,7 @@ require (
 )
 
 require (
-	github.com/RoaringBitmap/roaring/v2 v2.34.0 // indirect
+	github.com/RoaringBitmap/roaring/v2 v2.36.0 // indirect
 	github.com/bits-and-blooms/bitset v1.29.0 // indirect
 	github.com/ingr-io/ingr-go v0.0.2 // indirect
 	github.com/kr/text v0.2.0 // indirect
@@ -30,7 +30,7 @@ require (
 	github.com/qri-io/jsonpointer v0.1.1 // indirect
 	github.com/sergi/go-diff v1.4.0 // indirect
 	github.com/strongo/random v0.0.3 // indirect
-	go.starlark.net v0.0.0-20261021141710-4f4267fb140d // indirect
+	go.starlark.net v0.0.0-20261221180255-43101ead1d42 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
