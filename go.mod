@@ -5,14 +5,14 @@ go 1.27.0
 toolchain go1.27.5
 
 require (
-	github.com/dal-go/dalgo v0.105.7
+	github.com/dal-go/dalgo v0.105.8
 	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
 	github.com/gofrs/flock v0.13.2
 	github.com/ingitdb/ingitdb-go/ingitdb v0.11.7
 	github.com/mitchellh/go-homedir v1.1.0
 	github.com/qri-io/jsonschema v0.2.1
 	github.com/stretchr/testify v1.12.1
-	github.com/strongo/aichat v0.15.15
+	github.com/strongo/aichat v0.15.16
 	github.com/strongo/slice v0.3.18
 	github.com/strongo/validation v0.0.21
 	go.uber.org/mock v0.6.0
@@ -21,8 +21,8 @@ require (
 )
 
 require (
-	github.com/RoaringBitmap/roaring/v2 v2.36.0 // indirect
-	github.com/bits-and-blooms/bitset v1.29.0 // indirect
+	github.com/RoaringBitmap/roaring/v2 v2.37.0 // indirect
+	github.com/bits-and-blooms/bitset v1.30.1 // indirect
 	github.com/ingr-io/ingr-go v0.0.2 // indirect
 	github.com/kr/text v0.2.0 // indirect
 	github.com/mschoch/smat v0.2.0 // indirect

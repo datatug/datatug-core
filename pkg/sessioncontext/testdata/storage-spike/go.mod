@@ -3,9 +3,9 @@ module github.com/datatug/datatug-core/pkg/sessioncontext/testdata/storage-spike
 go 1.27.0
 
 require (
-	github.com/dal-go/dalgo v0.105.7
+	github.com/dal-go/dalgo v0.105.8
 	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
-	github.com/datatug/datatug-core v0.146.14
+	github.com/datatug/datatug-core v0.146.15
 	github.com/openvaultdb/openvaultdb-go v0.27.0
 	modernc.org/sqlite v1.64.0
 )
@@ -18,8 +18,8 @@ require (
 	cloud.google.com/go/firestore v1.24.0 // indirect
 	cloud.google.com/go/longrunning v1.2.0 // indirect
 	filippo.io/edwards25519 v1.2.0 // indirect
-	github.com/RoaringBitmap/roaring/v2 v2.36.0 // indirect
-	github.com/bits-and-blooms/bitset v1.29.0 // indirect
+	github.com/RoaringBitmap/roaring/v2 v2.37.0 // indirect
+	github.com/bits-and-blooms/bitset v1.30.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dal-go/dalgo2firestore v0.10.3 // indirect
 	github.com/dal-go/dalgo2http v0.4.0 // indirect
@@ -92,4 +92,4 @@ replace github.com/datatug/datatug-core => ../../../../
 // list's minimum (v0.95.2, selected by datatug-core); this pin keeps the
 // fixture on the pre-rename DALgo API OVDB v0.25.6 actually compiles against.
 // Drop it when this fixture moves to an OVDB Go release built on tugql.
-replace github.com/dal-go/dalgo => github.com/dal-go/dalgo v0.105.7
+replace github.com/dal-go/dalgo => github.com/dal-go/dalgo v0.105.8
